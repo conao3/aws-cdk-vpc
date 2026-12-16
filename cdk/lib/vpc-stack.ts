@@ -1,12 +1,15 @@
 import * as cdk from 'aws-cdk-lib';
 import { Construct } from 'constructs';
-import { ParamProps } from './type';
+import { parseSshIngressCidr } from './context';
+import type { ParamProps } from './type';
 
 export class VpcStack extends cdk.Stack {
   constructor(scope: Construct, id: string, param: ParamProps, props?: cdk.StackProps) {
     super(scope, id, props);
 
-    const vpc = new cdk.aws_ec2.Vpc(this, 'CdkVpc',  {
+    const sshIngressCidr = parseSshIngressCidr(param.sshIngressCidr);
+
+    const vpc = new cdk.aws_ec2.Vpc(this, 'CdkVpc', {
       vpcName: `${param.prefix}-Vpc`,
       subnetConfiguration: [
         {
@@ -16,18 +19,20 @@ export class VpcStack extends cdk.Stack {
         {
           name: 'pri',
           subnetType: cdk.aws_ec2.SubnetType.PRIVATE_WITH_EGRESS,
-        }
-      ]
+        },
+      ],
     });
 
     const securityGroupPub = new cdk.aws_ec2.SecurityGroup(this, 'CdkSecurityGroupPub', {
-      vpc: vpc,
+      vpc,
       securityGroupName: `${param.prefix}-SecurityGroupPub`,
     });
 
-    securityGroupPub.addIngressRule(
-      cdk.aws_ec2.Peer.anyIpv4(),
-      cdk.aws_ec2.Port.tcp(22),
-    );
+    if (sshIngressCidr !== false) {
+      const peer = sshIngressCidr === undefined
+        ? cdk.aws_ec2.Peer.anyIpv4()
+        : cdk.aws_ec2.Peer.ipv4(sshIngressCidr);
+      securityGroupPub.addIngressRule(peer, cdk.aws_ec2.Port.tcp(22));
+    }
   }
 }

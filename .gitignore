@@ -3,3 +3,9 @@ node_modules
 # CDK asset staging directory
 .cdk.staging
 cdk.out
+
+# TypeScript output from the in-place build
+/cdk/**/*.js
+/cdk/**/*.d.ts
+/test/**/*.js
+/test/**/*.d.ts
