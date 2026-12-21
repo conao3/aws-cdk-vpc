@@ -1,15 +1,15 @@
 {
   "name": "aws-cdk-vpc",
   "version": "1.0.0",
-  "packageManager": "pnpm@12.18.0",
+  "packageManager": "pnpm@12.9.0",
   "description": "",
   "bin": {
     "cdk": "cdk/bin/cdk.js"
   },
   "scripts": {
-    "build": "tsc",
-    "check": "tsc --noEmit",
-    "watch": "tsc -w",
+    "build": "node node_modules/@typescript/native/bin/tsc",
+    "check": "node node_modules/@typescript/native/bin/tsc --noEmit",
+    "watch": "node node_modules/@typescript/native/bin/tsc -w",
     "test": "jest",
     "cdk": "cdk"
   },
@@ -19,7 +19,8 @@
   "devDependencies": {
     "@types/jest": "^30.0.0",
     "@types/node": "26.6.12",
-    "aws-cdk": "^2.1150.0",
+    "@typescript/native": "npm:typescript@~7.1.2",
+    "aws-cdk": "^2.1151.0",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
