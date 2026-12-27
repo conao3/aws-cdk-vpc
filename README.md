@@ -1,94 +1,47 @@
-<p align="center">
-  <img src="docs/assets/banner.png" alt="aws-cdk-vpc: Provision a VPC with public and private subnets using AWS CDK" width="880">
-</p>
-
+<p align="center"><img src="docs/assets/banner.png" alt="aws-cdk-vpc: Provision a VPC with public and private subnets using AWS CDK" width="880"></p>
 <p align="center"><strong>Provision a VPC with public and private subnets using AWS CDK</strong></p>
+<p align="center"><a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/aws-cdk-vpc" alt="License"></a> <a href="https://github.com/conao3/aws-cdk-vpc/stargazers"><img src="https://img.shields.io/github/stars/conao3/aws-cdk-vpc?style=flat" alt="GitHub stars"></a></p>
 
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/aws-cdk-vpc" alt="License"></a>
-  <a href="https://github.com/conao3/aws-cdk-vpc/stargazers"><img src="https://img.shields.io/github/stars/conao3/aws-cdk-vpc?style=flat" alt="GitHub stars"></a>
-</p>
+Setting up a multi-AZ AWS VPC with public and private subnets, NAT egress, and locked-down SSH ingress involves repetitive CloudFormation wiring. `aws-cdk-vpc` is an AWS CDK v2 TypeScript app (`aws-cdk-lib` 2.x) that defines this baseline network stack in code with Jest verification. Pass an environment name and optional SSH CIDR at synth or deploy time to generate environment-scoped resources.
 
-<p align="center">
-  <a href="#overview">Overview</a> |
-  <a href="#prerequisites">Prerequisites</a> |
-  <a href="#installation">Installation</a> |
-  <a href="#configuration">Configuration</a> |
-  <a href="#deployment">Deployment</a> |
-  <a href="#useful-commands">Useful Commands</a> |
-  <a href="#license">License</a>
-</p>
+## Quick Start
 
-<h1>aws-cdk-vpc</h1>
-
-## Overview
-
-This AWS CDK app (TypeScript) defines a VPC with:
-
-- VPC with configurable naming prefix
-- Public subnets with internet access
-- Private subnets with NAT egress
-- A public-resource security group with configurable inbound SSH
-
-## Prerequisites
-
-- Node.js 26 or later
-- pnpm (the version is pinned in `package.json`)
-- AWS credentials for operations against an AWS account; synthesis with `--no-lookups` and tests do not require them
-
-## Installation
+Install dependencies with `pnpm` and synthesize the CloudFormation template for a target environment (`-c env=<env>` is required):
 
 ```bash
+git clone https://github.com/conao3/aws-cdk-vpc.git
+cd aws-cdk-vpc
 pnpm install
+pnpm cdk synth -c env=dev
 ```
 
-## Configuration
-
-Pass `-c env=dev` to choose the environment label. The stack name is
-`<env>-<prefix>-Vpc`, where `prefix` comes from `context.param.default.prefix`
-in `cdk.json` (default: `plat`). The label does not select an AWS account or region.
-
-For compatibility, the public-resource security group allows TCP port 22 from
-all IPv4 addresses when no option is specified. Before deploying, disable SSH
-if it is not needed, or restrict it to a trusted IPv4 network:
+To allow SSH ingress from a specific CIDR block on the public security group:
 
 ```bash
-pnpm cdk synth -c env=dev -c sshIngressCidr=off --no-lookups
-pnpm cdk synth -c env=dev -c sshIngressCidr=203.0.113.10/32 --no-lookups
+pnpm cdk synth -c env=dev -c sshIngressCidr=203.0.113.0/24
 ```
 
-Replace the example address with your trusted network. Use a network-aligned
-IPv4 CIDR (for example, `203.0.113.0/24`, not `203.0.113.10/24`).
-The `off` setting keeps the security group but removes this SSH rule.
-Use the same context options in deployment and subsequent operations. If you
-instantiate `VpcStack` directly, set `sshIngressCidr` to the CIDR or to `false`.
+## Provisioned Topology
 
-## Deployment
+Running `pnpm cdk synth -c env=dev` produces a CloudFormation stack containing:
 
-Deploy the stack with an environment context:
+- **1 VPC** named with `param.default.prefix` and the supplied `env` context value.
+- **2 public subnets** (`pub`) routed through **1 Internet Gateway**.
+- **2 private subnets** (`pri`) with outbound internet access through **2 NAT Gateways**.
+- **1 public security group** accepting optional SSH ingress via `-c sshIngressCidr=<cidr>`.
 
-```bash
-pnpm cdk deploy -c env=dev -c sshIngressCidr=off
-```
+## Configuration and Scripts
 
-To use a specific AWS profile:
-
-```bash
-pnpm cdk deploy -c env=dev -c sshIngressCidr=off --profile <profile-name>
-```
-
-## Useful Commands
-
-| Command | Description |
-|---------|-------------|
-| `pnpm build` | Compile TypeScript to JavaScript |
-| `pnpm check` | Type-check TypeScript without emitting JavaScript |
-| `pnpm watch` | Watch for changes and compile |
-| `pnpm test` | Run offline unit and synthesis tests |
-| `pnpm cdk diff -c env=dev -c sshIngressCidr=off` | Compare deployed stack with current state |
-| `pnpm cdk synth -c env=dev -c sshIngressCidr=off --no-lookups` | Emit the synthesized CloudFormation template |
-| `pnpm cdk destroy -c env=dev -c sshIngressCidr=off` | Remove the deployed stack |
+| Parameter / Script | Purpose |
+| --- | --- |
+| `-c env=<env>` | Required CDK context selecting the target environment |
+| `param.default.prefix` | Resource naming prefix configured in CDK context |
+| `-c sshIngressCidr=<cidr>` | Optional CIDR block for SSH access on the public security group |
+| `pnpm build` | Compile TypeScript sources |
+| `pnpm check` | Run static checks |
+| `pnpm test` | Run Jest stack assertion tests |
+| `pnpm cdk synth -c env=dev` | Synthesize the CloudFormation template |
 
 ## License
 
-Apache-2.0
+Licensed under the [Apache License 2.0](LICENSE).
